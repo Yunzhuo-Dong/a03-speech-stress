@@ -48,6 +48,23 @@ The null therefore reflects the signal, not an insensitive method.
 
 ---
 
+## Responses to supervisor feedback
+
+| Question | Short answer | Details |
+|---|---|---|
+| Does subjective stress agree with cortisol? | Yes. Only TSST raises subjective stress (PASA, +0.85, p < .001), cortisol and blood pressure; ΔPASA correlates with the cortisol rise (ρ = 0.25, p = .007). | [round 1, §1](docs/feedback_2026-11.md) |
+| Which Praat and eGeMAPS features overlap? | About half of the 24 Praat features have an eGeMAPS counterpart (F0, jitter, shimmer, HNR, level, rate, pauses), none numerically identical. Both sets give the same conclusions. | [round 1, §2](docs/feedback_2026-11.md) |
+| Is a TSST vs REST AUC below 0.5 a label error? | No. The same labels give AUC 0.81 from cortisol and 0.85 from cortisol + PASA + BP. 0.36–0.42 lies inside the chance range for n = 75 (pure noise: 0.35–0.63). | [round 1, §3](docs/feedback_2026-11.md) |
+| Why AUC and not precision? | AUC uses all thresholds and both classes, and its chance level is always 0.5; precision depends on the threshold and on group sizes. | [round 1, §4](docs/feedback_2026-11.md) |
+| Did cortisol change at the individual level? | Yes. 31/40 TSST participants rose (median +7.3 nmol/L), most peaking at T4 (~+40 min); TEEB and REST mostly declined. | [round 2, §1](docs/feedback_2026-12.md) |
+| Why compare VSA1 and not VSA2 (cortisol peak)? | Vocal stress effects follow fast autonomic arousal, which peaks at VSA1 and has recovered by VSA2. VSA2 was tested anyway: no effect. | [round 2, §1](docs/feedback_2026-12.md) |
+| Nested cross-validation and kernel SVMs? | Done: outer 5 × inner 5 folds, 10 repeats, linear / RBF / polynomial SVMs. Stress stays at chance (0.46–0.52); positive controls stay high. Without nesting, stress would falsely read up to 0.62. | [round 2, §2–3](docs/feedback_2026-12.md) |
+| Why the change score as input? | The voice mainly encodes speaker identity (96% re-identification); the change score uses the pre/post design. A model given both recordings can learn the subtraction itself, and earlier end-to-end models (D3, D5) were at chance. | [round 2, §4](docs/feedback_2026-12.md) |
+
+![Nested CV AUC by task, feature set and model](docs/figures/nested_cv_auc.png)
+
+---
+
 ## Repository layout
 
 ```
