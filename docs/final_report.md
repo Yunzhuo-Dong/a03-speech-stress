@@ -1,7 +1,7 @@
 # Mannheim A03 — Speech and Stress: Final Report
 
 **TU Dresden, Neuroimaging Center** · Researcher: Yunzhuo Dong · Supervisor: Michael Marxen
-**Date:** 2026-11-12
+**Date:** 2026-11-12 · updated 2026-12-07 (nested CV with kernel SVMs, individual cortisol trajectories)
 
 **Status.** Final analysis. The plan was fixed in advance (decision log, 2026-11-06) but not pre-registered.
 
@@ -19,6 +19,7 @@
   - An equivalence test rules out any increase larger than **+0.10 st**.
   - 1 of 115 univariate stress tests reached uncorrected p < .05; none survived correction.
   - Multivariate classifiers were at chance (AUC 0.36–0.42).
+  - Nested cross-validation with tuned linear, RBF and polynomial-kernel SVMs was also at chance (AUC 0.46–0.52, permutation p ≥ .44).
   - The zero-shot audEERING emotion model also showed no effect.
 - **The method is sensitive** (positive controls). The same features and classifiers:
   - detect sex (AUC 0.97);
@@ -91,6 +92,25 @@ The full decision log, with rationale, is in [`decision_log.md`](decision_log.md
 \* n = 66 with ECG. † max(T2–T4) − T1 ≥ 1.5 nmol/L.
 
 Both manipulations produced the intended and distinct physiological profiles. The BP rise was measured at the same time as the VSA1 recording.
+
+![Subjective stress, cortisol and blood pressure by group; TSST vs REST AUC from physiology vs speech](figures/manipulation_check.png)
+
+### 3.1 Individual cortisol trajectories
+
+Each participant's six samples are plotted at that participant's own protocol time stamp (`src/a03_cortisol_individual/`). The figure shows participant-level data, so it stays on the research disk and is not published in this repository.
+
+| Arm | Responders (peak rise ≥ 1.5 nmol/L) | Peak rise, median [IQR] (nmol/L) | Peak sample of responders (T2 / T3 / T4) |
+|---|---|---|---|
+| TSST | 31/40 (78%) | +7.3 [+2.6, +11.4] | 1 / 5 / 25 |
+| TEEB | 11/41 (27%) | +0.1 [−1.7, +1.5] | 1 / 6 / 4 |
+| REST | 11/40 (28%) | −0.4 [−2.1, +2.3] | 2 / 4 / 5 |
+
+- **TSST.** Most participants rise and peak at T4 (~+40 min), then recover; this is the textbook TSST profile.
+- **TEEB and REST.** Most participants decline along the circadian slope. The ~27% "responders" there show small rises consistent with measurement noise.
+- **Subjective stress agrees.** PASA stress index after the task, adjusted for before: TSST − REST +0.85 [+0.41, +1.29], p < .001; ΔPASA correlates with the cortisol rise across participants (ρ = 0.25, p = .007).
+- **Time stamps.** 3 protocol time stamps were clearly mistyped (e.g. −774 min for a T5 sample) and are plotted at the group median time; cortisol values are unaffected.
+
+The cortisol peak (T4) coincides with VSA2, not VSA1. VSA1 was chosen in advance (decision D13) because vocal stress effects are driven by fast autonomic arousal, which peaks right after the task (SBP +13.9 vs +6.1 mmHg) and has largely recovered by VSA2 (+6.5 vs +4.6 mmHg). VSA2 was nevertheless tested: TSST − REST change to VSA2 in the group × time mixed model, F0 −0.09 st (p = .53), F0 range 0.00 (p = .999), CPPS −0.03 (p = .74); and F0 does not track cortisol within persons across all five recordings (p = .20).
 
 ---
 
@@ -169,7 +189,39 @@ Cross-validated AUC, with permutation p in parentheses.
 | w2v2 scores | 11% | 33% |
 | w2v2 embedding | **96%** | 99% |
 
-### 5.1 Interpretation
+### 5.1 Nested cross-validation with kernel SVMs
+
+Added after supervisor feedback (Step 3). Same data, tasks and features as above.
+
+- **Models.** L2 logistic regression; SVM with linear, RBF and degree-2 polynomial kernels; and **auto**, where the inner loop chooses the model family as well as its hyperparameters.
+- **Nesting.** Outer 5 folds estimate performance and are never used for a choice. Inner 5 folds, inside each outer training part, choose C and γ (and for auto the family) by ROC-AUC. All splits are by participant; 10 repeats with new splits.
+- **Significance.** 200 permutations of the labels, each re-running the whole nested procedure, for auto and RBF-SVM.
+
+![Nested CV AUC by task, feature set and model](figures/nested_cv_auc.png)
+
+Nested AUC of the **auto** pipeline (permutation p):
+
+| Task | Praat | eGeMAPS | w2v2 scores | w2v2 embedding |
+|---|---|---|---|---|
+| **Stress: TSST vs REST (Δ)** | **0.51** (.45) | **0.52** (.44) | **0.49** (.61) | **0.46** (.69) |
+| Exercise: TEEB vs REST (Δ) | 0.46 (.73) | 0.50 (.50) | 0.57 (.21) | 0.50 (.49) |
+| Stress vs exercise: TSST vs TEEB (Δ) | 0.42 (.88) | 0.59 (.10) | 0.56 (.26) | 0.43 (.77) |
+| Sanity: TSST vs REST at baseline | 0.41 (.90) | 0.51 (.46) | 0.42 (.85) | 0.48 (.61) |
+| Sex (VSA0) | 0.97 (.005) | 0.98 (.005) | 0.76 (.005) | 0.98 (.005) |
+| Practice: VSA0 vs VSA1, REST only | 0.76 (.01) | 0.66 (.09) | 0.80 (.005) | 0.92 (.005) |
+| VSA0 vs VSA1, TEEB only | 0.79 (.015) | 0.72 (.04) | 0.67 (.065) | 0.92 (.005) |
+| VSA0 vs VSA1, TSST only | 0.81 (.005) | 0.64 (.13) | 0.76 (.015) | 0.92 (.005) |
+| Late session: VSA0 vs VSA4 | 0.92 (.005) | 0.78 (.005) | 0.78 (.005) | 0.93 (.005) |
+| Recording format | 0.60 (.09) | 0.76 (.005) | 0.67 (.01) | 0.62 (.05) |
+
+p = .005 is the smallest value 200 permutations can give.
+
+- **Kernels do not find a stress signal.** Across all 5 models × 4 feature sets, TSST vs REST ranges 0.35–0.56; RBF-SVM alone 0.47–0.52 (permutation p ≥ .40). Nonlinear kernels only bring linear models' sub-0.5 values back to chance.
+- **The same models detect real effects.** Sex, practice, late session and recording format stay clearly above chance.
+- **Within-group order detection is the same size in all three arms** (Praat: REST 0.76, TEEB 0.79, TSST 0.81): the TSST pre–post change is no larger than the practice effect.
+- **Why nesting matters.** Reporting the best grid score without nesting would have suggested a weak stress signal: auto non-nested 0.52–0.62 for TSST vs REST, and 0.53–0.62 for the baseline task whose true AUC is 0.5.
+
+### 5.2 Interpretation
 
 1. **Speaker identity and sex.** These dominate the acoustic representation, which is expected.
 
@@ -211,8 +263,8 @@ The emotion model gives TEEB a *smaller* practice-related rise in arousal and do
    - The F0 baseline–post correlation is 0.993.
    - ΔF0 is reliable across the two microphone channels (r = 0.985).
    - The design had 80% power for ~0.4 st.
-4. **The method is demonstrably sensitive.** It detects the practice effect of a single repeated reading (AUC 0.78–0.93) but not psychosocial stress (AUC 0.36–0.42).
-5. **Converging evidence.** Every level of analysis is null for stress: hypothesis-driven outcomes, 115 exploratory features, four multivariate feature sets, a pretrained emotion model, arousal-adjusted models, and within-person physiological coupling.
+4. **The method is demonstrably sensitive.** It detects the practice effect of a single repeated reading (AUC 0.76–0.93) but not psychosocial stress (AUC 0.36–0.52).
+5. **Converging evidence.** Every level of analysis is null for stress: hypothesis-driven outcomes, 115 exploratory features, four multivariate feature sets, nested CV with tuned linear and kernel SVMs, a pretrained emotion model, arousal-adjusted models, and within-person physiological coupling, including the cortisol peak (VSA2).
 6. **Robustness.** Results hold across nine analytic variants, the duration exclusion rule and both microphone channels.
 7. **It explains the earlier failures.** Experiments D1–D5 (deep and classical classifiers) failed because there is no group-level stress signal in these recordings, not because of model choice.
 
@@ -253,3 +305,5 @@ All paths are relative to `$AUDIO_PROJECT`. Only `*_PUBLIC` outputs are shareabl
 | 1a — feature extraction | `src/a03_features/` | `results/a03_features_v1/` |
 | 1b — group analysis (superseded by Step 2 for final numbers) | `src/a03_analysis_1b/` | `results/a03_analysis_1b_v1/` |
 | 2 — emotion model + positive controls + final contrasts | `src/a03_step2/` | `results/a03_w2v2_emotion_v1/`, `results/a03_positive_controls_v1/` |
+| 3 — nested CV with kernel SVMs | `src/a03_nested_svm/` | `results/a03_nested_svm_v1/` (paired order tasks: `results/a03_nested_svm_v1_order/`) |
+| Individual cortisol trajectories | `src/a03_cortisol_individual/` | `results/a03_cortisol_individual_v1/` |

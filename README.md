@@ -28,20 +28,23 @@ Analysis code for the Mannheim A03 speech study (TU Dresden, Neuroimaging Center
 - An equivalence test bounds any increase at ≤ +0.10 st.
 - No effect in any of 115 handcrafted, eGeMAPS or wav2vec2-emotion features.
 - Multivariate stress classification is at chance (AUC 0.36–0.42).
+- Nested cross-validation with tuned linear, RBF and polynomial-kernel SVMs is also at chance (AUC 0.46–0.52, permutation p ≥ .44).
 
 **Positive controls**
 
 | Task | AUC |
 |---|---:|
 | Sex | 0.97 |
-| Practice effect of one repeated reading (REST only) | 0.78–0.93 |
-| Late session (VSA0 vs VSA4) | 0.94 |
+| Practice effect of one repeated reading (REST only) | 0.76–0.92 |
+| Late session (VSA0 vs VSA4) | 0.92–0.93 |
+
+(nested CV with kernel SVMs; [figure](docs/figures/nested_cv_auc.png))
 
 Speaker re-identification: 96% rank-1.
 
 The null therefore reflects the signal, not an insensitive method.
 
-**Full report:** [`docs/final_report.md`](docs/final_report.md)
+**Full report:** [`docs/final_report.md`](docs/final_report.md) · **Supervisor feedback:** [round 1](docs/feedback_2026-11.md) (subjective vs cortisol, Praat vs eGeMAPS, AUC below 0.5, AUC vs precision) · [round 2](docs/feedback_2026-12.md) (individual cortisol, nested CV, kernel SVMs, change-score input)
 
 ---
 
@@ -55,6 +58,8 @@ The null therefore reflects the signal, not an insensitive method.
 │   ├── final_report.md            # final results and interpretation
 │   ├── decision_log.md            # analysis decisions and data audit (written before the group analyses)
 │   ├── analysis_1b_report.md      # first-pass Step 1b report (superseded, kept for transparency)
+│   ├── feedback_2026-11.md        # supervisor feedback, round 1
+│   ├── feedback_2026-12.md        # supervisor feedback, round 2
 │   └── figures/
 └── src/
     ├── config.sh                  # shared paths (AUDIO_PROJECT, VENV, RESEARCH_MOUNT)
@@ -62,7 +67,10 @@ The null therefore reflects the signal, not an insensitive method.
     ├── a03_protocol_audit/        # Step 0: protocol / audio / SPSS linkage and QC
     ├── a03_features/              # Step 1a: acoustic feature extraction (blind)
     ├── a03_analysis_1b/           # Step 1b: hypothesis tests (H1–H3), sensitivity analyses
-    └── a03_step2/                 # Step 2: wav2vec2 emotion model, positive controls, final contrasts
+    ├── a03_step2/                 # Step 2: wav2vec2 emotion model, positive controls, final contrasts
+    ├── a03_nested_svm/            # Step 3: nested CV with linear / RBF / polynomial SVMs
+    ├── a03_cortisol_individual/   # individual cortisol trajectories at real sampling times
+    └── a03_feature_overlap/       # Praat vs eGeMAPS agreement of matched features
 ```
 
 ---
@@ -77,12 +85,16 @@ Run the steps in order. Each step reads the previous step's outputs from `$AUDIO
 | 1a | `bash src/a03_features/run.sh test`, then `… start` | Praat features (F0, jitter, shimmer, HNR, CPPS, pauses, reading time) and eGeMAPS, per stereo channel, at 16 kHz | ~15 min (16 workers) |
 | 1b | `bash src/a03_analysis_1b/run.sh` | ANCOVA on change VSA1 − VSA0 (H1, H2a with TOST, H2b), mixed models (H3), 9 sensitivity analyses, exploratory tables, trajectory figure | ~1 min |
 | 2 | `bash src/a03_step2/run.sh` | (a) zero-shot audEERING wav2vec2 arousal/dominance/valence (GPU); (b) positive controls, discrimination analyses, speaker identification, final contrasts with the 20–70 s duration rule | ~20 min |
+| 3 | `bash src/a03_nested_svm/run.sh test`, then `… start` | Nested CV (outer 5 × inner 5, 10 repeats) with logistic regression and linear, RBF and polynomial SVMs; permutation tests; non-nested estimate for comparison | ~1–2 h (tmux) |
+| – | `bash src/a03_cortisol_individual/run.sh` | Individual cortisol trajectories at each participant's own sampling times; responder and peak-timing summary | ~10 s |
+| – | `bash src/a03_feature_overlap/run.sh` | Correlation of conceptually matched Praat and eGeMAPS features (level and change) | ~10 s |
 
 **Options**
 
 - `FORCE=1` overwrites existing results.
 - `TRIALS_ROOT=…` and `SPSS=…` override the default input locations.
 - Step 2 also accepts `run.sh w2v2` or `run.sh controls` to run only one part.
+- Step 3: `A03_TASKS=<regex>` runs a subset of tasks, `OUT=…` sets the output folder, and `python src/a03_nested_svm/a03_nested_svm.py --merge a.csv b.csv --out DIR` merges result files and redraws the figure.
 
 ---
 
@@ -119,6 +131,7 @@ data/private_a03_metadata/Gesamt_A03_*.zip                                     #
 
 - The analysis plan was fixed and dated in advance (`docs/decision_log.md`) but **not pre-registered**. The data had been analysed previously in exploratory machine-learning experiments.
 - Final numbers come from Step 2, which applies the 20–70 s duration rule. Step 1b results are kept for transparency; its conclusions are unchanged.
+- Step 3 (nested CV) was added after supervisor feedback in December 2026; it confirms the Step 2 conclusions.
 
 ---
 
